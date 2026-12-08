@@ -106,7 +106,7 @@ export default function OutfitLab() {
     const gapDeg = pair ? Math.round(hueDiff(pair[0].h, pair[1].h)) : 0;
     const clashing = !!pair && gapDeg >= model.same;
     const band = gapDeg < model.same ? 'Same family' : gapDeg < model.opp ? 'Unrelated' : 'Opposites';
-    const clashTitle = pair ? (clashing ? 'Clashing hues' : 'Not clashing') : st.length >= 3 ? 'Hues not compared' : 'Not clashing';
+    const clashTitle = pair ? (clashing ? 'Clashing hues' : 'No clashing hue') : st.length >= 3 ? 'Hues not compared' : 'No clashing hue';
     const clashNote = pair
         ? band
         : st.length === 0
