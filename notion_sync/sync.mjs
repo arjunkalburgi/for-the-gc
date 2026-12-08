@@ -109,6 +109,7 @@ function getFileSource(block) {
 }
 
 function getBasePrefix() {
+    if (process.env.SITE_BASE_PATH !== undefined) return process.env.SITE_BASE_PATH
     if (process.env.CUSTOM_DOMAIN) return ''
     const repositoryName = process.env.GITHUB_REPOSITORY?.split('/')[1]
     return repositoryName ? `/${repositoryName}` : ''

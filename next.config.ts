@@ -4,7 +4,8 @@ import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
 const nextConfig = (phase: string): NextConfig => {
     const dev = phase === PHASE_DEVELOPMENT_SERVER;
     const repositoryName = process.env.GITHUB_REPOSITORY?.split('/')[1];
-    const base = dev || !repositoryName ? '' : `/${repositoryName}`;
+    // SITE_BASE_PATH lets CI build a branch preview under its own sub-path (see .github/workflows/preview.yml).
+    const base = dev ? '' : (process.env.SITE_BASE_PATH ?? (repositoryName ? `/${repositoryName}` : ''));
     
     return {
         output: 'export',

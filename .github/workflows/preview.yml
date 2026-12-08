@@ -1,0 +1,71 @@
+name: Branch preview
+
+# Builds every non-main branch and publishes it to gh-pages under /preview/<branch>/,
+# so it is reachable at https://arjunkalburgi.com/for-the-gc/preview/<branch>/<post-slug>/.
+# The folder is removed by preview-cleanup.yml when the branch is deleted.
+
+on:
+  push:
+    branches-ignore: [main, gh-pages]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: preview-${{ github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    env:
+      NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+      NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
+      CI: "true"
+      GITHUB_REPOSITORY: ${{ github.repository }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Work out the preview slug
+        id: slug
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          slug=$(printf '%s' "$REF_NAME" | tr '[:upper:]' '[:lower:]' | sed -E 's#[^a-z0-9]+#-#g; s#^-+##; s#-+$##')
+          if [ -z "$slug" ]; then echo "Empty slug for branch '$REF_NAME'" >&2; exit 1; fi
+          echo "slug=$slug" >> "$GITHUB_OUTPUT"
+
+      - name: Install deps
+        run: npm ci
+
+      # "prebuild" runs the Notion sync, so previews use real content.
+      - name: Build under the preview path
+        env:
+          SITE_BASE_PATH: /${{ github.event.repository.name }}/preview/${{ steps.slug.outputs.slug }}
+          NEXT_PUBLIC_PREVIEW: "true"
+        run: |
+          npm run build
+          touch out/.nojekyll
+
+      - name: Publish to gh-pages/preview/<branch>
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: out
+          target-folder: preview/${{ steps.slug.outputs.slug }}
+          clean: true
+          commit-message: "Preview: ${{ steps.slug.outputs.slug }}"
+
+      - name: Print the link
+        env:
+          SLUG: ${{ steps.slug.outputs.slug }}
+        run: |
+          echo "Preview: https://arjunkalburgi.com/for-the-gc/preview/${SLUG}/" >> "$GITHUB_STEP_SUMMARY"
+          echo "Append a post slug to open a post, e.g. .../preview/${SLUG}/outfit-lab/" >> "$GITHUB_STEP_SUMMARY"

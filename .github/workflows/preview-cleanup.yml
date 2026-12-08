@@ -1,0 +1,37 @@
+name: Remove branch preview
+
+# Runs when a branch is deleted (for example after merging a PR with "delete branch").
+# Note: GitHub runs `delete` workflows from the default branch, so this file only
+# takes effect once it is on main.
+
+on:
+  delete:
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    if: github.event.ref_type == 'branch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout gh-pages
+        uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+
+      - name: Remove the preview folder
+        env:
+          REF_NAME: ${{ github.event.ref }}
+        run: |
+          slug=$(printf '%s' "$REF_NAME" | tr '[:upper:]' '[:lower:]' | sed -E 's#[^a-z0-9]+#-#g; s#^-+##; s#-+$##')
+          if [ -z "$slug" ]; then echo "Empty slug, nothing to do"; exit 0; fi
+          if [ -d "preview/$slug" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git rm -rf "preview/$slug"
+            git commit -m "Remove preview: $slug"
+            git push
+          else
+            echo "No preview folder for '$slug'"
+          fi

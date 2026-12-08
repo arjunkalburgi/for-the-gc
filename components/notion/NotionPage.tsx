@@ -4,30 +4,15 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import Image from 'next/image';
 import type { CSSProperties, ReactNode } from 'react';
-import { NotionRenderer } from 'react-notion-x';
 import type { ExtendedRecordMap } from 'notion-types';
-import 'react-notion-x/src/styles.css';
 import './NotionPage.css';
 import type { NotionBlock, NotionRichText, PostMeta } from '@/components/notion/types';
 import { formatDate } from '@/components/utls';
+import { interactiveRegistry, parseInteractiveKey } from '@/components/interactive/registry';
 
-const Code = dynamic(() =>
-    import('react-notion-x/build/third-party/code').then(m => m.Code)
-);
-const Collection = dynamic(() =>
-    import('react-notion-x/build/third-party/collection').then(m => m.Collection)
-);
-const Equation = dynamic(() =>
-    import('react-notion-x/build/third-party/equation').then(m => m.Equation)
-);
-const Modal = dynamic(
-    () => import('react-notion-x/build/third-party/modal').then(m => m.Modal),
-    { ssr: false }
-);
-
-function NullComponent() {
-    return null;
-}
+// Legacy recordMap rendering lives in its own module so react-notion-x's global stylesheet
+// (which redefines :root variables like --bg-color) is only loaded when it is actually used.
+const RecordMapRenderer = dynamic(() => import('./RecordMapRenderer'));
 
 type BlockContent = {
     rich_text?: NotionRichText[];
@@ -188,7 +173,14 @@ function renderBlock(block: NotionBlock, allBlocks: NotionBlock[]): ReactNode {
             );
         case 'quote':
             return <blockquote key={block.id}>{text}{children}</blockquote>;
-        case 'code':
+        case 'code': {
+            const interactiveKey = parseInteractiveKey(getText(block));
+            if (interactiveKey) {
+                const Interactive = interactiveRegistry[interactiveKey];
+                return Interactive
+                    ? <div key={block.id}><Interactive /></div>
+                    : <p key={block.id}><em>Interactive &ldquo;{interactiveKey}&rdquo; isn&apos;t available.</em></p>;
+            }
             return (
                 <pre key={block.id}>
                     <code className={content.language ? `language-${content.language}` : undefined}>
@@ -197,6 +189,7 @@ function renderBlock(block: NotionBlock, allBlocks: NotionBlock[]): ReactNode {
                     {getCaption(block, block.id)}
                 </pre>
             );
+        }
         case 'image': {
             const url = getBlockUrl(block);
             return url ? (
@@ -344,18 +337,7 @@ export default function NotionPage({
             {blocks ? (
                 <article className="prose">{renderBlocks(blocks)}</article>
             ) : recordMap ? (
-                <NotionRenderer
-                    recordMap={recordMap}
-                    fullPage={false}
-                    darkMode={false}
-                    components={{
-                        Code,
-                        Collection,
-                        Equation,
-                        Property: NullComponent,
-                        Modal,
-                    }}
-                />
+                <RecordMapRenderer recordMap={recordMap} />
             ) : null}
         </div>
     );

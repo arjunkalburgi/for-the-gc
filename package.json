@@ -8,7 +8,8 @@
     "prebuild": "npm run sync:notion",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "fixtures": "node ./fixtures/make-fixtures.mjs"
   },
   "dependencies": {
     "@arjunanimations/leaves": "^0.4.0",
