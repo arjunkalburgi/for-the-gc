@@ -147,6 +147,7 @@ export default function OutfitLab() {
 
     return (
         <div className="outfit-lab">
+          <div className="ol-layout">
             <section className="ol-readout" aria-live="polite">
                 <div className="ol-verdict" style={{ ['--ol-t' as string]: `var(--ol-${v.tone})` }}>
                     <span className="ol-pill">
@@ -324,6 +325,7 @@ export default function OutfitLab() {
                     ))}
                 </select>
             </section>
+          </div>
         </div>
     );
 }

@@ -11,6 +11,7 @@
     --ol-bad: #b23a3a;
     --ol-calm: #8c7a58;
     --ol-edge: rgba(96, 74, 29, 0.28);
+    container-type: inline-size;
     margin: 1.5rem 0;
     color: inherit;
     font-size: 15px;
@@ -58,6 +59,36 @@
 .outfit-lab .ol-t-calm { background: var(--ol-calm); }
 .outfit-lab .ol-t-warn { background: var(--ol-warn); }
 .outfit-lab .ol-t-bad { background: var(--ol-bad); }
+
+/* ---------- layout: stacked on narrow, side by side when the post is wide enough ---------- */
+.outfit-lab .ol-layout {
+    display: block;
+}
+
+@container (min-width: 620px) {
+    .outfit-lab .ol-layout {
+        display: grid;
+        grid-template-columns: minmax(260px, 5fr) minmax(0, 6fr);
+        gap: 28px;
+        align-items: start;
+    }
+
+    .outfit-lab .ol-readout {
+        position: sticky;
+        top: 16px;
+    }
+
+    .outfit-lab .ol-controls {
+        padding-top: 0;
+    }
+}
+
+@container (min-width: 860px) {
+    .outfit-lab .ol-layout {
+        grid-template-columns: minmax(320px, 1fr) minmax(0, 1fr);
+        gap: 40px;
+    }
+}
 
 /* ---------- readout ---------- */
 .outfit-lab .ol-readout {
