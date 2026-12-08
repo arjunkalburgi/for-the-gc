@@ -157,7 +157,6 @@ export default function OutfitLab() {
 
     return (
         <div className="outfit-lab">
-            <h3 className="ol-h">Build an outfit</h3>
             <section className="ol-card">
                 <div className="ol-fig">
                     <Figure top={slots.top.css} layer={slots.layer?.css ?? null} bottom={slots.bottom.css} />

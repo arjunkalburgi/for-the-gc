@@ -10,13 +10,10 @@
     --ol-warn: #b7791f;
     --ol-bad: #b23a3a;
     --ol-calm: #5a6269;
-    margin: 2rem 0;
-    color: var(--ol-ink);
+    margin: 1.5rem 0;
+    color: inherit;
     font-size: 16px;
     line-height: 1.55;
-    background: var(--ol-bg);
-    border-radius: 16px;
-    padding: 16px;
 }
 
 .outfit-lab *,
@@ -33,10 +30,6 @@
     font-size: 1.25rem;
     font-weight: 800;
     margin: 20px 0 10px;
-}
-
-.outfit-lab .ol-h:first-child {
-    margin-top: 4px;
 }
 
 .outfit-lab .ol-h4 {
