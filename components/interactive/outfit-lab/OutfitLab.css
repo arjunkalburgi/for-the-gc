@@ -248,9 +248,9 @@
     background: var(--ol-bg);
 }
 
-.outfit-lab .ol-z1 { width: 55.56%; background: rgba(122, 138, 47, 0.26); }
-.outfit-lab .ol-z2 { width: 22.22%; background: rgba(183, 121, 31, 0.28); }
-.outfit-lab .ol-z3 { width: 22.22%; background: rgba(178, 58, 58, 0.26); }
+.outfit-lab .ol-z1 { background: rgba(122, 138, 47, 0.26); }
+.outfit-lab .ol-z2 { background: rgba(183, 121, 31, 0.28); }
+.outfit-lab .ol-z3 { background: rgba(178, 58, 58, 0.26); }
 
 .outfit-lab .ol-gmark {
     position: absolute;
@@ -429,4 +429,8 @@
     .outfit-lab * {
         transition: none !important;
     }
+}
+
+.outfit-lab .ol-blurb {
+    margin-top: 8px;
 }

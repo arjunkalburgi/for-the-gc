@@ -3,10 +3,10 @@
 import { useMemo, useState } from 'react';
 import './OutfitLab.css';
 import {
-    ALL,
-    BASICS,
+    DEFAULT_PALETTE,
     INITIAL_SLOTS,
-    PAL,
+    MODELS,
+    PALETTE_NAMES,
     PRESETS,
     SLOT_NAMES,
     analyze,
@@ -15,6 +15,8 @@ import {
     itemsFrom,
     loudnessClass,
     mk,
+    paletteSwatches,
+    type Model,
     type ScoredItem,
     type SlotKey,
     type Slots,
@@ -25,22 +27,6 @@ import {
 const SKIN = 'rgba(128,128,128,.4)';
 const OUTLINE = 'rgba(0,0,0,.22)';
 
-const PALETTES = [
-    "Dark autumn (Arjun's)",
-    'Soft autumn',
-    'Warm autumn',
-    'Dark winter',
-    'Cool winter',
-    'Bright winter',
-    'Light spring',
-    'Warm spring',
-    'Bright spring',
-    'Light summer',
-    'Cool summer',
-    'Soft summer',
-];
-
-const SWATCHES: Swatch[] = [...BASICS, ...PAL];
 const SLOT_KEYS: SlotKey[] = ['layer', 'top', 'bottom'];
 
 const barTone = (w: number): Tone => (w < 20 ? 'calm' : w < 40 ? 'ok' : 'warn');
@@ -77,22 +63,25 @@ function Figure({ top, layer, bottom }: { top: string; layer: string | null; bot
     );
 }
 
-function HueGauge({ pair }: { pair: [ScoredItem, ScoredItem] | null }) {
+function HueGauge({ pair, model }: { pair: [ScoredItem, ScoredItem] | null; model: Model }) {
     const d = pair ? Math.round(hueDiff(pair[0].h, pair[1].h)) : 0;
+    const z1 = (model.same / 180) * 100;
+    const z2 = ((model.opp - model.same) / 180) * 100;
+    const z3 = 100 - z1 - z2;
     return (
         <>
             <div className="ol-gwrap">
                 <div className="ol-gtrack">
-                    <span className="ol-z1" />
-                    <span className="ol-z2" />
-                    <span className="ol-z3" />
+                    <span className="ol-z1" style={{ width: `${z1}%` }} />
+                    <span className="ol-z2" style={{ width: `${z2}%` }} />
+                    <span className="ol-z3" style={{ width: `${z3}%` }} />
                 </div>
                 {pair && <span className="ol-gmark" style={{ left: `${(d / 180) * 100}%` }} />}
             </div>
             <div className="ol-glab">
-                <span style={{ width: '55.56%' }}>same family</span>
-                <span style={{ width: '22.22%' }}>unrelated</span>
-                <span style={{ width: '22.22%' }}>opposites</span>
+                <span style={{ width: `${z1}%` }}>same family</span>
+                <span style={{ width: `${z2}%` }}>unrelated</span>
+                <span style={{ width: `${z3}%` }}>opposites</span>
             </div>
         </>
     );
@@ -101,9 +90,11 @@ function HueGauge({ pair }: { pair: [ScoredItem, ScoredItem] | null }) {
 export default function OutfitLab() {
     const [slots, setSlots] = useState<Slots>(INITIAL_SLOTS);
     const [active, setActive] = useState<SlotKey>('bottom');
-    const [palette, setPalette] = useState(PALETTES[0]);
+    const [palette, setPalette] = useState(DEFAULT_PALETTE);
+    const model = MODELS[palette];
+    const swatches = useMemo(() => paletteSwatches(palette), [palette]);
 
-    const { items, v } = useMemo(() => analyze(itemsFrom(slots)), [slots]);
+    const { items, v } = useMemo(() => analyze(itemsFrom(slots), model), [slots, model]);
     const current = slots[active];
 
     const setSlot = (key: SlotKey, c: Swatch | null) =>
@@ -113,8 +104,8 @@ export default function OutfitLab() {
     const st = v.statements;
     const pair: [ScoredItem, ScoredItem] | null = st.length === 2 ? [st[0], st[1]] : null;
     const gapDeg = pair ? Math.round(hueDiff(pair[0].h, pair[1].h)) : 0;
-    const clashing = !!pair && gapDeg >= 100;
-    const band = gapDeg < 100 ? 'Same family' : gapDeg < 140 ? 'Unrelated' : 'Opposites';
+    const clashing = !!pair && gapDeg >= model.same;
+    const band = gapDeg < model.same ? 'Same family' : gapDeg < model.opp ? 'Unrelated' : 'Opposites';
     const clashTitle = pair ? (clashing ? 'Clashing hues' : 'Not clashing') : st.length >= 3 ? 'Hues not compared' : 'Not clashing';
     const clashNote = pair
         ? band
@@ -129,10 +120,11 @@ export default function OutfitLab() {
         if (v.tone !== 'warn' && v.tone !== 'bad') return null;
         const orig = slots[active];
         if (!orig) return null;
-        const options = ALL.filter(c => c.css !== orig.css)
+        const options = swatches
+            .filter(c => c.css !== orig.css)
             .map(c => ({
                 c,
-                tone: analyze(itemsFrom({ ...slots, [active]: c } as Slots)).v.tone,
+                tone: analyze(itemsFrom({ ...slots, [active]: c } as Slots), model).v.tone,
                 d: colourDistance(c, orig),
             }))
             .filter(x => x.tone === 'good' || x.tone === 'ok' || x.tone === 'calm')
@@ -140,7 +132,7 @@ export default function OutfitLab() {
             .slice(0, 12)
             .map(x => x.c);
         return { options, others: v.statements.map(i => i.name.toLowerCase()).join(' or ') };
-    }, [slots, active, v]);
+    }, [slots, active, v, model, swatches]);
 
     const keyName = SLOT_NAMES[active].toLowerCase();
     const isSelected = (c: Swatch) => !!current && current.css === c.css;
@@ -189,7 +181,7 @@ export default function OutfitLab() {
                                 <b>{clashTitle}</b>
                                 <span>{clashNote}</span>
                             </div>
-                            <HueGauge pair={pair} />
+                            <HueGauge pair={pair} model={model} />
                         </div>
                     </div>
                 </div>
@@ -264,7 +256,7 @@ export default function OutfitLab() {
 
                 <div className="ol-gap" />
                 <div className="ol-pal" role="group" aria-label={`${SLOT_NAMES[active]} colour`}>
-                    {SWATCHES.map(c => (
+                    {swatches.map(c => (
                         <button
                             key={c.css}
                             type="button"
@@ -285,7 +277,7 @@ export default function OutfitLab() {
                     </label>
                 </div>
 
-                {palette === PALETTES[0] && (
+                {palette === DEFAULT_PALETTE && (
                     <>
                         <div className="ol-lab">
                             <span>Start from an example</span>
@@ -320,10 +312,11 @@ export default function OutfitLab() {
                     value={palette}
                     onChange={e => setPalette(e.target.value)}
                 >
-                    {PALETTES.map(n => (
+                    {PALETTE_NAMES.map(n => (
                         <option key={n}>{n}</option>
                     ))}
                 </select>
+                <p className="ol-mute ol-blurb">{model.blurb}</p>
             </section>
           </div>
         </div>
