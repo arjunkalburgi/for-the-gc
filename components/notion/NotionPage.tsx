@@ -10,6 +10,7 @@ import 'react-notion-x/src/styles.css';
 import './NotionPage.css';
 import type { NotionBlock, NotionRichText, PostMeta } from '@/components/notion/types';
 import { formatDate } from '@/components/utls';
+import { interactiveRegistry, parseInteractiveKey } from '@/components/interactive/registry';
 
 const Code = dynamic(() =>
     import('react-notion-x/build/third-party/code').then(m => m.Code)
@@ -188,7 +189,14 @@ function renderBlock(block: NotionBlock, allBlocks: NotionBlock[]): ReactNode {
             );
         case 'quote':
             return <blockquote key={block.id}>{text}{children}</blockquote>;
-        case 'code':
+        case 'code': {
+            const interactiveKey = parseInteractiveKey(getText(block));
+            if (interactiveKey) {
+                const Interactive = interactiveRegistry[interactiveKey];
+                return Interactive
+                    ? <div key={block.id}><Interactive /></div>
+                    : <p key={block.id}><em>Interactive &ldquo;{interactiveKey}&rdquo; isn&apos;t available.</em></p>;
+            }
             return (
                 <pre key={block.id}>
                     <code className={content.language ? `language-${content.language}` : undefined}>
@@ -197,6 +205,7 @@ function renderBlock(block: NotionBlock, allBlocks: NotionBlock[]): ReactNode {
                     {getCaption(block, block.id)}
                 </pre>
             );
+        }
         case 'image': {
             const url = getBlockUrl(block);
             return url ? (

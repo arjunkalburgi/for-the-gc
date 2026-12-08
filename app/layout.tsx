@@ -9,6 +9,8 @@ export const metadata: Metadata = {
     description: siteDescription,
     authors: [{ name: "Arjun Kalburgi", url: "https://arjunkalburgi.com" }],
     creator: "Arjun Kalburgi",
+    // Branch previews are public URLs but should never show up in search.
+    ...(process.env.NEXT_PUBLIC_PREVIEW ? { robots: { index: false, follow: false } } : {}),
     publisher: "Arjun Kalburgi",
     alternates: {
         canonical: `${basePath}/`,
