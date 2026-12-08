@@ -13,21 +13,41 @@ import {
     colourDistance,
     hueDiff,
     itemsFrom,
-    loud,
     loudnessClass,
     mk,
     type ScoredItem,
     type SlotKey,
     type Slots,
     type Swatch,
+    type Tone,
 } from './color';
 
 const SKIN = 'rgba(128,128,128,.4)';
 const OUTLINE = 'rgba(0,0,0,.22)';
 
+const PALETTES = [
+    "Dark autumn (Arjun's)",
+    'Soft autumn',
+    'Warm autumn',
+    'Dark winter',
+    'Cool winter',
+    'Bright winter',
+    'Light spring',
+    'Warm spring',
+    'Bright spring',
+    'Light summer',
+    'Cool summer',
+    'Soft summer',
+];
+
+const SWATCHES: Swatch[] = [...BASICS, ...PAL];
+const SLOT_KEYS: SlotKey[] = ['layer', 'top', 'bottom'];
+
+const barTone = (w: number): Tone => (w < 20 ? 'calm' : w < 40 ? 'ok' : 'warn');
+
 function Figure({ top, layer, bottom }: { top: string; layer: string | null; bottom: string }) {
     return (
-        <svg viewBox="0 0 200 332" role="img" aria-label="Outfit preview">
+        <svg viewBox="26 8 148 322" role="img" aria-label="Outfit preview">
             <ellipse cx="100" cy="324" rx="52" ry="5" fill="rgba(128,128,128,.25)" />
             <path d="M62 150H100L97 318H64Z" fill={bottom} stroke={OUTLINE} />
             <path d="M100 150H138L136 318H103Z" fill={bottom} stroke={OUTLINE} />
@@ -57,57 +77,31 @@ function Figure({ top, layer, bottom }: { top: string; layer: string | null; bot
     );
 }
 
-const WHEEL_GRADIENT = (() => {
-    const stops: string[] = [];
-    for (let h = 0; h <= 360; h += 30) stops.push(`oklch(0.72 0.13 ${h}) ${h / 3.6}%`);
-    return `conic-gradient(${stops.join(',')})`;
-})();
-
-function Wheel({ points }: { points: ScoredItem[] }) {
-    const pos = (h: number): [number, number] => {
-        const r = (h * Math.PI) / 180;
-        return [100 + 73 * Math.sin(r), 100 - 73 * Math.cos(r)];
-    };
-    const pp = points.map(p => pos(p.h));
-    const lines: [number, number][] = [];
-    for (let i = 0; i < pp.length; i++)
-        for (let j = i + 1; j < pp.length; j++) lines.push([i, j]);
-
+function HueGauge({ pair }: { pair: [ScoredItem, ScoredItem] | null }) {
+    const d = pair ? Math.round(hueDiff(pair[0].h, pair[1].h)) : 0;
     return (
-        <div className="ol-wheel">
-            <div className="ol-ring" style={{ background: WHEEL_GRADIENT }} />
-            <svg viewBox="0 0 200 200" aria-hidden="true">
-                {lines.map(([i, j]) => (
-                    <line
-                        key={`${i}-${j}`}
-                        x1={pp[i][0]}
-                        y1={pp[i][1]}
-                        x2={pp[j][0]}
-                        y2={pp[j][1]}
-                        stroke="var(--ol-ink)"
-                        strokeWidth="1.5"
-                        strokeDasharray="4 3"
-                    />
-                ))}
-                {points.map((p, i) => (
-                    <circle
-                        key={p.name}
-                        cx={pp[i][0]}
-                        cy={pp[i][1]}
-                        r="11"
-                        fill={p.css}
-                        stroke="var(--ol-ink)"
-                        strokeWidth="2.5"
-                    />
-                ))}
-            </svg>
-        </div>
+        <>
+            <div className="ol-gwrap">
+                <div className="ol-gtrack">
+                    <span className="ol-z1" />
+                    <span className="ol-z2" />
+                    <span className="ol-z3" />
+                </div>
+                {pair && <span className="ol-gmark" style={{ left: `${(d / 180) * 100}%` }} />}
+            </div>
+            <div className="ol-glab">
+                <span style={{ width: '55.56%' }}>same family</span>
+                <span style={{ width: '22.22%' }}>unrelated</span>
+                <span style={{ width: '22.22%' }}>opposites</span>
+            </div>
+        </>
     );
 }
 
 export default function OutfitLab() {
     const [slots, setSlots] = useState<Slots>(INITIAL_SLOTS);
     const [active, setActive] = useState<SlotKey>('bottom');
+    const [palette, setPalette] = useState(PALETTES[0]);
 
     const { items, v } = useMemo(() => analyze(itemsFrom(slots)), [slots]);
     const current = slots[active];
@@ -115,234 +109,221 @@ export default function OutfitLab() {
     const setSlot = (key: SlotKey, c: Swatch | null) =>
         setSlots(prev => ({ ...prev, [key]: c }) as Slots);
 
-    const lightness = items.map(i => i.L);
-    const gap = Math.max(...lightness) - Math.min(...lightness);
-    const load = items.reduce((s, i) => s + i.w * i.area, 0);
+    // Clashing hues: only meaningful when exactly two pieces are statements.
+    const st = v.statements;
+    const pair: [ScoredItem, ScoredItem] | null = st.length === 2 ? [st[0], st[1]] : null;
+    const gapDeg = pair ? Math.round(hueDiff(pair[0].h, pair[1].h)) : 0;
+    const clashing = !!pair && gapDeg >= 100;
+    const band = gapDeg < 100 ? 'Same family' : gapDeg < 140 ? 'Unrelated' : 'Opposites';
+    const clashTitle = pair ? (clashing ? 'Clashing hues' : 'Not clashing') : st.length >= 3 ? 'Hues not compared' : 'Not clashing';
+    const clashNote = pair
+        ? band
+        : st.length === 0
+          ? 'no loud pieces'
+          : st.length === 1
+            ? 'only one loud piece'
+            : 'too many loud pieces to compare';
 
-    const huePoints = items.filter(i => i.C > 0.03);
-    const hueText =
-        huePoints.length < 2
-            ? 'Fewer than two pieces have a clear hue, so there is no tension to measure. Neutrals pair with anything.'
-            : huePoints
-                  .flatMap((a, i) =>
-                      huePoints
-                          .slice(i + 1)
-                          .map(
-                              b =>
-                                  `${a.name.toLowerCase()} to ${b.name.toLowerCase()}: ${Math.round(hueDiff(a.h, b.h))}°`,
-                          ),
-                  )
-                  .join('. ') + '. Dashed lines join the pieces that have a hue. 180° is exact opposite.';
-
-    const alternatives = useMemo(() => {
+    // Swap: colours for the selected piece that would make the whole outfit read well.
+    const swap = useMemo(() => {
         if (v.tone !== 'warn' && v.tone !== 'bad') return null;
-        const target = [...v.statements].sort((a, b) => b.area - a.area)[0];
-        const slotKey = target.name.toLowerCase() as SlotKey;
-        const orig = slots[slotKey];
+        const orig = slots[active];
         if (!orig) return null;
         const options = ALL.filter(c => c.css !== orig.css)
             .map(c => ({
                 c,
-                tone: analyze(itemsFrom({ ...slots, [slotKey]: c } as Slots)).v.tone,
+                tone: analyze(itemsFrom({ ...slots, [active]: c } as Slots)).v.tone,
                 d: colourDistance(c, orig),
             }))
             .filter(x => x.tone === 'good' || x.tone === 'ok' || x.tone === 'calm')
             .sort((a, b) => a.d - b.d)
-            .slice(0, 8)
+            .slice(0, 12)
             .map(x => x.c);
-        return options.length ? { slotKey, options } : null;
-    }, [slots, v]);
+        return { options, others: v.statements.map(i => i.name.toLowerCase()).join(' or ') };
+    }, [slots, active, v]);
 
+    const keyName = SLOT_NAMES[active].toLowerCase();
     const isSelected = (c: Swatch) => !!current && current.css === c.css;
 
     return (
         <div className="outfit-lab">
-            <section className="ol-card">
-                <div className="ol-fig">
-                    <Figure top={slots.top.css} layer={slots.layer?.css ?? null} bottom={slots.bottom.css} />
+            <section className="ol-readout" aria-live="polite">
+                <div className="ol-verdict" style={{ ['--ol-t' as string]: `var(--ol-${v.tone})` }}>
+                    <span className="ol-pill">
+                        <span className={`ol-tone ol-t-${v.tone}`} />
+                        {v.label}
+                    </span>
+                    <span className="ol-bul">•</span>
+                    <span>{v.title}</span>
                 </div>
 
-                <div className="ol-slots" role="group" aria-label="Outfit pieces">
-                    {(['layer', 'top', 'bottom'] as SlotKey[]).map(k => {
+                <div className="ol-rgrid">
+                    <div className="ol-fig">
+                        <Figure top={slots.top.css} layer={slots.layer?.css ?? null} bottom={slots.bottom.css} />
+                    </div>
+                    <div className="ol-rsteps">
+                        <div className="ol-rows">
+                            {items.map(i => (
+                                <div className="ol-row" key={i.name}>
+                                    <div className="ol-rtop">
+                                        <span>
+                                            <b>{i.name}</b> <em className="ol-sfx">saturation + lightness</em>
+                                        </span>
+                                        <span className="ol-rscore">
+                                            <span className={`ol-tone ol-t-${barTone(i.w)}`} />
+                                            {Math.round(i.w)} · {loudnessClass(i.w)}
+                                        </span>
+                                    </div>
+                                    <div className="ol-track">
+                                        <div className="ol-fill" style={{ width: `${i.w}%`, background: i.css }} />
+                                        <span className="ol-tick" style={{ left: '20%' }} />
+                                        <span className="ol-tick" style={{ left: '40%' }} />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+
+                        <div className={`ol-clash${pair ? '' : ' ol-off'}`}>
+                            <div className="ol-ch">
+                                <b>{clashTitle}</b>
+                                <span>{clashNote}</span>
+                            </div>
+                            <HueGauge pair={pair} />
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section className="ol-controls">
+                <div className="ol-lab">
+                    <span>Change which piece</span>
+                    {!slots.layer ? (
+                        <button
+                            type="button"
+                            className="ol-link"
+                            onClick={() => {
+                                setActive('layer');
+                                setSlot('layer', mk('Layer', '#D8661F'));
+                            }}
+                        >
+                            Add layer
+                        </button>
+                    ) : active === 'layer' ? (
+                        <button type="button" className="ol-link" onClick={() => setSlot('layer', null)}>
+                            Remove layer
+                        </button>
+                    ) : null}
+                </div>
+
+                <div className="ol-sel" role="group" aria-label="Piece to change">
+                    {SLOT_KEYS.map(k => {
                         const c = slots[k];
-                        const w = c ? Math.round(loud(c)) : 0;
-                        const tone = w < 20 ? 'calm' : w < 40 ? 'ok' : 'warn';
                         return (
                             <button
                                 key={k}
                                 type="button"
-                                className="ol-slot"
+                                className="ol-selb"
                                 aria-pressed={active === k}
                                 onClick={() => setActive(k)}
                             >
-                                <span className="ol-sl">{SLOT_NAMES[k]}</span>
                                 <span
-                                    className={`ol-chipsw${c ? '' : ' ol-nolayer'}`}
+                                    className={`ol-dot${c ? '' : ' ol-none'}`}
                                     style={c ? { background: c.css } : undefined}
                                 />
-                                <span className="ol-sc">
-                                    {c ? (
-                                        <>
-                                            <span className={`ol-tone ol-t-${tone}`} />
-                                            {loudnessClass(w)}
-                                        </>
-                                    ) : (
-                                        'None'
-                                    )}
-                                </span>
+                                {SLOT_NAMES[k]}
                             </button>
                         );
                     })}
                 </div>
 
-                <div className="ol-sub">
-                    Choosing the {SLOT_NAMES[active].toLowerCase()} colour. Dark Autumn palette:
-                </div>
-                <div className="ol-pal" role="group" aria-label="Dark Autumn palette">
-                    {PAL.map(c => (
+                {swap && (
+                    <>
+                        <div className="ol-lab">
+                            <span>One of these should work better for the {keyName}</span>
+                        </div>
+                        {swap.options.length ? (
+                            <div className="ol-swatches ol-swap">
+                                {swap.options.map(c => (
+                                    <button
+                                        key={c.css}
+                                        type="button"
+                                        style={{ background: c.css }}
+                                        aria-label={`Use ${c.css} for the ${keyName}`}
+                                        onClick={() => setSlot(active, c)}
+                                    />
+                                ))}
+                            </div>
+                        ) : (
+                            <p className="ol-mute">
+                                Changing the {keyName} alone can&apos;t fix this. Select the {swap.others} instead.
+                            </p>
+                        )}
+                    </>
+                )}
+
+                <div className="ol-gap" />
+                <div className="ol-pal" role="group" aria-label={`${SLOT_NAMES[active]} colour`}>
+                    {SWATCHES.map(c => (
                         <button
                             key={c.css}
                             type="button"
                             style={{ background: c.css }}
-                            aria-label={c.css}
+                            aria-label={c.name === c.css ? c.css : c.name}
+                            title={c.name === c.css ? c.css : c.name}
                             aria-pressed={isSelected(c)}
                             onClick={() => setSlot(active, c)}
                         />
                     ))}
-                </div>
-
-                <div className="ol-sub">Basics</div>
-                <div className="ol-pal" role="group" aria-label="Basic colours">
-                    {BASICS.map(c => (
-                        <button
-                            key={c.name}
-                            type="button"
-                            style={{ background: c.css }}
-                            aria-label={c.name}
-                            title={c.name}
-                            aria-pressed={isSelected(c)}
-                            onClick={() => setSlot(active, c)}
+                    <label className="ol-cust" title="Any colour">
+                        <input
+                            type="color"
+                            aria-label="Pick any colour"
+                            value={current && current.css.startsWith('#') ? current.css.toLowerCase() : '#5e9c94'}
+                            onChange={e => setSlot(active, mk('Custom', e.target.value))}
                         />
-                    ))}
+                    </label>
                 </div>
 
-                <div className="ol-custom">
-                    <label htmlFor="ol-custom-colour">Any colour</label>
-                    <input
-                        id="ol-custom-colour"
-                        type="color"
-                        value={current && current.css.startsWith('#') ? current.css : '#5e9c94'}
-                        onChange={e => setSlot(active, mk('Custom', e.target.value))}
-                    />
-                    {active === 'layer' && (
-                        <button type="button" className="ol-btn" onClick={() => setSlot('layer', null)}>
-                            No layer
-                        </button>
-                    )}
-                </div>
-
-                <div className="ol-sub">Start from an example</div>
-                <div className="ol-btnrow">
-                    {PRESETS.map(p => (
-                        <button
-                            key={p.n}
-                            type="button"
-                            className="ol-btn"
-                            onClick={() =>
-                                setSlots({
-                                    layer: mk('Layer', p.l),
-                                    top: mk('Top', p.t),
-                                    bottom: mk('Bottom', p.b),
-                                })
-                            }
-                        >
-                            {p.n}
-                        </button>
-                    ))}
-                </div>
-            </section>
-
-            <h3 className="ol-h">Reading</h3>
-            <section className="ol-card" aria-live="polite">
-                <div className="ol-pill">
-                    <span className={`ol-tone ol-t-${v.tone}`} />
-                    {v.label}
-                </div>
-                <div className="ol-vt">{v.title}</div>
-                <p>{v.body}</p>
-                <div className="ol-meta">
-                    <div>
-                        Value gap<b>{gap.toFixed(2)}</b>
-                        <span className="ol-mute">
-                            {gap > 0.5 ? 'Wide: strong structure' : gap > 0.25 ? 'Medium' : 'Narrow: tonal and calm'}
-                        </span>
-                    </div>
-                    <div>
-                        Colour load<b>{Math.round(load)}</b>
-                        <span className="ol-mute">
-                            Area-weighted loudness{load > 40 ? ', heavy' : load > 22 ? ', moderate' : ', light'}
-                        </span>
-                    </div>
-                </div>
-            </section>
-
-            <section className="ol-card">
-                <h4 className="ol-h4">Loudness per piece</h4>
-                <div className="ol-bars">
-                    {items.map(i => (
-                        <div className="ol-bar-row" key={i.name}>
-                            <span>{i.name}</span>
-                            <div className="ol-track">
-                                <div className="ol-fill" style={{ width: `${i.w}%`, background: i.css }} />
-                                <span className="ol-tick" style={{ left: '20%' }} />
-                                <span className="ol-tick" style={{ left: '40%' }} />
-                            </div>
-                            <span className="ol-cls">
-                                {Math.round(i.w)} · {loudnessClass(i.w)}
-                            </span>
+                {palette === PALETTES[0] && (
+                    <>
+                        <div className="ol-lab">
+                            <span>Start from an example</span>
                         </div>
+                        <div className="ol-swatches">
+                            {PRESETS.map(p => (
+                                <button
+                                    key={p.n}
+                                    type="button"
+                                    className="ol-btn"
+                                    onClick={() =>
+                                        setSlots({
+                                            layer: mk('Layer', p.l),
+                                            top: mk('Top', p.t),
+                                            bottom: mk('Bottom', p.b),
+                                        })
+                                    }
+                                >
+                                    {p.n}
+                                </button>
+                            ))}
+                        </div>
+                    </>
+                )}
+
+                <div className="ol-lab">
+                    <label htmlFor="ol-palette">Palette</label>
+                </div>
+                <select
+                    id="ol-palette"
+                    className="ol-select"
+                    value={palette}
+                    onChange={e => setPalette(e.target.value)}
+                >
+                    {PALETTES.map(n => (
+                        <option key={n}>{n}</option>
                     ))}
-                </div>
-                <p className="ol-mute">
-                    Ticks at 20 and 40. Under 20 reads as neutral, 20 to 40 as supporting, above 40 as a statement.
-                </p>
+                </select>
             </section>
-
-            <section className="ol-card">
-                <h4 className="ol-h4">Hue relationships</h4>
-                <div className="ol-wheelbox">
-                    <Wheel points={huePoints} />
-                </div>
-                <p className="ol-mute">{hueText}</p>
-            </section>
-
-            {alternatives && (
-                <section className="ol-card">
-                    <h4 className="ol-h4">Try instead of the {alternatives.slotKey}</h4>
-                    <p className="ol-mute">
-                        Colours from your palette and basics that fix the pairing while staying close to the original.
-                    </p>
-                    <div className="ol-alts">
-                        {alternatives.options.map(c => (
-                            <button
-                                key={c.css}
-                                type="button"
-                                style={{ background: c.css }}
-                                aria-label={c.css}
-                                onClick={() => {
-                                    setSlot(alternatives.slotKey, c);
-                                    setActive(alternatives.slotKey);
-                                }}
-                            />
-                        ))}
-                    </div>
-                </section>
-            )}
-
-            <p className="ol-note">
-                Working hypothesis, not law. The thresholds are tuned to one example (teal pants with orange). Where
-                the lab disagrees with your eye, note which axis it misjudged. That tells you which threshold to move.
-            </p>
         </div>
     );
 }
