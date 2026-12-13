@@ -3,6 +3,7 @@ import path from "node:path";
 import "./page.css";
 import type { PostMeta } from "@/components/notion/types";
 import PostCard from "@/components/PostCard";
+import { whatsappUrl } from "@/app/siteMetadata";
 
 export default function Home() {
     const file = path.join(process.cwd(), "data", "index.json");
@@ -17,9 +18,11 @@ export default function Home() {
             <div className="intro">
                 <h2>For the Group Chat</h2>
                 <p>
-                    I think by building frameworks, even if it&apos;s for reading books or getting out of bed. This is where I write
-                    them down, so I can send them to the group chat. This way, we can discuss them together - figuring out better ways
-                    to connect with ourselves, and live our lives.
+                    This is where I share my small experiments in living better - getting out of bed, finishing books, or using my
+                    phone less. I try to keep each one short so give it a read, try it for yourself, and let the gc know.{" "}
+                    <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
+                        Get the next one on WhatsApp →
+                    </a>
                 </p>
             </div>
 
