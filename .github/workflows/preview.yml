@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: preview-${{ github.ref_name }}
@@ -69,3 +70,20 @@ jobs:
         run: |
           echo "Preview: https://arjunkalburgi.com/for-the-gc/preview/${SLUG}/" >> "$GITHUB_STEP_SUMMARY"
           echo "Append a post slug to open a post, e.g. .../preview/${SLUG}/outfit-lab/" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment the link on the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ steps.slug.outputs.slug }}
+          BRANCH: ${{ github.ref_name }}
+        run: |
+          pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          if [ -z "$pr" ]; then echo "No open PR for $BRANCH yet, skipping comment."; exit 0; fi
+          marker='<!-- branch-preview -->'
+          body="${marker}"$'\n'"**Preview:** https://arjunkalburgi.com/for-the-gc/preview/${SLUG}/"$'\n\n'"Updated for ${GITHUB_SHA::7}. Append a post slug to open a post."
+          existing=$(gh api "repos/${GITHUB_REPOSITORY}/issues/${pr}/comments" --jq "map(select(.body | contains(\"${marker}\"))) | .[0].id // empty")
+          if [ -n "$existing" ]; then
+            gh api -X PATCH "repos/${GITHUB_REPOSITORY}/issues/comments/${existing}" -f body="$body"
+          else
+            gh api "repos/${GITHUB_REPOSITORY}/issues/${pr}/comments" -f body="$body"
+          fi
