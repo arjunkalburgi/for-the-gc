@@ -19,7 +19,9 @@ export default function Home() {
                 <h2>For the Group Chat</h2>
                 <p>
                     This is where I share my small experiments in living better - getting out of bed, finishing books, or using my
-                    phone less. I try to keep each one short so give it a read, try it for yourself, and let the gc know.{" "}
+                    phone less. I try to keep each read short, and let the gc know
+                </p>
+                <p>
                     <a href={whatsappUrl} target="_blank" rel="noopener noreferrer">
                         Get the next one on WhatsApp →
                     </a>
