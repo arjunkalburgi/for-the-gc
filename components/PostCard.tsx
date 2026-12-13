@@ -63,7 +63,7 @@ export default function PostCard({ post, featured = false }: PostCardProps) {
             <h4>{post.title}</h4>
             <p>{post.summary}</p>
             <p>
-                <small>{formatDate(post.date)}</small>
+                <small>{formatDate(post.date)} &bull; {post.readingMinutes}m</small>
             </p>
         </Link>
     );
