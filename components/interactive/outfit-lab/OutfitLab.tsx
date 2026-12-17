@@ -15,6 +15,7 @@ import {
     itemsFrom,
     loudnessClass,
     mk,
+    nameColour,
     paletteSwatches,
     type Model,
     type ScoredItem,
@@ -223,7 +224,10 @@ export default function OutfitLab() {
                                     className={`ol-dot${c ? '' : ' ol-none'}`}
                                     style={c ? { background: c.css } : undefined}
                                 />
-                                {SLOT_NAMES[k]}
+                                <span className="ol-st">
+                                    <span>{SLOT_NAMES[k]}</span>
+                                    <span className="ol-sub">{c ? nameColour(c) : 'None'}</span>
+                                </span>
                             </button>
                         );
                     })}

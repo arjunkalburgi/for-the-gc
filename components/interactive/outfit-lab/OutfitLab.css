@@ -331,6 +331,21 @@
     box-shadow: inset 0 0 0 1px var(--ol-ink);
 }
 
+.outfit-lab .ol-st {
+    display: grid;
+    min-width: 0;
+    line-height: 1.15;
+}
+
+.outfit-lab .ol-sub {
+    font-weight: 400;
+    font-size: 0.68rem;
+    color: var(--ol-mute);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .outfit-lab .ol-dot {
     width: 22px;
     height: 22px;
