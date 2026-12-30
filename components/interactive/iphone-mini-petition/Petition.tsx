@@ -62,7 +62,7 @@ export default function Petition() {
     }
 
     return (
-        <div className={signed ? 'mini-petition mp-signed' : 'mini-petition'}>
+        <div className="mini-petition">
             <p className="mp-count" aria-live="polite">
                 <strong>{count ?? '–'}</strong> {count === 1 ? 'petitioner' : 'petitioners'}
             </p>
