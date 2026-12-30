@@ -15,6 +15,7 @@ export default function Petition() {
     const [signed, setSigned] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
+    const [copied, setCopied] = useState(false);
 
     useEffect(() => {
         if (!API) return;
@@ -51,13 +52,27 @@ export default function Petition() {
         }
     }
 
+    async function copyLink() {
+        try {
+            await navigator.clipboard.writeText(window.location.origin + window.location.pathname);
+            setCopied(true);
+        } catch {
+            setError("Couldn't copy. Grab the link from your address bar.");
+        }
+    }
+
     return (
-        <div className="mini-petition">
+        <div className={signed ? 'mini-petition mp-signed' : 'mini-petition'}>
             <p className="mp-count" aria-live="polite">
                 <strong>{count ?? '–'}</strong> {count === 1 ? 'petitioner' : 'petitioners'}
             </p>
             {signed ? (
-                <p className="mp-done">Signed. Now send it to the gc 🤝🏾</p>
+                <div className="mp-done">
+                    <p>Signed</p>
+                    <button type="button" onClick={copyLink}>
+                        {copied ? '✅ Link copied' : '📋 Copy petition link'}
+                    </button>
+                </div>
             ) : (
                 <form onSubmit={sign}>
                     <fieldset>
