@@ -48,7 +48,7 @@ const outfitLab = [
 
 const hello = [block('paragraph', [rt('A listed post, so the index has something to show next to the unlisted one.')])]
 
-const petition = [block('code', [rt('interactive: iphone-mini-petition')], { language: 'plain text', caption: [] })]
+const petition = [block('code', [rt('interactive: small-phone-petition')], { language: 'plain text', caption: [] })]
 
 const index = [
     {

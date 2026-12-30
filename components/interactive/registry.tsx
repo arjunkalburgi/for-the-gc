@@ -13,7 +13,7 @@ import type { ComponentType } from 'react';
  */
 export const interactiveRegistry: Record<string, ComponentType> = {
     'outfit-lab': dynamic(() => import('./outfit-lab/OutfitLab')),
-    'iphone-mini-petition': dynamic(() => import('./iphone-mini-petition/Petition')),
+    'small-phone-petition': dynamic(() => import('./small-phone-petition/SmallPhonePetitionSignup')),
 };
 
 const MARKER = /^interactive:\s*([a-z0-9-]+)$/i;

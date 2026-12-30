@@ -1,0 +1,39 @@
+/* Scoped under .small-phone-petition with an spp- prefix so it cannot leak into the post styles. */
+.small-phone-petition { margin: 1.5rem 0; }
+.small-phone-petition h3 { margin: 0 0 0.5rem; }
+.small-phone-petition p { margin: 0; }
+.small-phone-petition form { display: grid; gap: 1rem; }
+.small-phone-petition fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.small-phone-petition legend { padding: 0; margin-bottom: 0.25rem; }
+.small-phone-petition legend span, .small-phone-petition .spp-email span, .small-phone-petition .spp-note { color: #8c7a58; }
+.small-phone-petition .spp-row { display: flex; align-items: center; gap: 0.5rem; }
+.small-phone-petition .spp-row input { width: 1em; height: 1em; margin: 0; accent-color: var(--brand-colourdark); }
+.small-phone-petition .spp-choices { display: flex; gap: 1.25rem; flex-wrap: wrap; }
+.small-phone-petition .spp-email { display: block; }
+.small-phone-petition input[type='email'] {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: 0.5rem;
+    padding: 0.6rem;
+    border: 1px solid #eadfca;
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+}
+.small-phone-petition .spp-button {
+    justify-self: start;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.6rem 0.9rem;
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    background: var(--bg-colorlight);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+.small-phone-petition .spp-button:disabled { opacity: 0.6; }
+.small-phone-petition .spp-note { margin-top: 0.75rem; }
