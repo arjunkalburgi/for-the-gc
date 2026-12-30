@@ -1,15 +1,16 @@
 'use client';
 
+import posthog from 'posthog-js';
 import { FormEvent, useEffect, useState } from 'react';
+import { rpc } from '../../../lib/supabase';
 import './Petition.css';
 
-// Set at build time from the PETITION_URL repo variable. See workers/petition/README.md.
-const API = process.env.NEXT_PUBLIC_PETITION_URL;
+const PROJECT = 'iphone-mini-petition';
 const SIGNED_KEY = 'iphone-mini-petition-signed';
 const CHOICES = [['no', 'No'], ['prefer', 'Prefer'], ['yes', 'Yes']] as const;
 
 export default function Petition() {
-    const [count, setCount] = useState<number | null>(API ? null : 0);
+    const [count, setCount] = useState<number | null>(null);
     const [iphone, setIphone] = useState('');
     const [email, setEmail] = useState('');
     const [signed, setSigned] = useState(false);
@@ -19,32 +20,27 @@ export default function Petition() {
     const [copied, setCopied] = useState(false);
 
     useEffect(() => {
-        if (!API) return;
         try { setSigned(localStorage.getItem(SIGNED_KEY) === '1'); } catch {}
-        fetch(API)
-            .then(r => (r.ok ? r.json() : Promise.reject()))
-            .then(d => setCount(d.count))
+        rpc<number>('signup_count', { p_project: PROJECT })
+            .then(setCount)
             .catch(() => setError("Couldn't load the count."));
     }, []);
 
     async function sign(e: FormEvent) {
         e.preventDefault();
         setError('');
-        if (!API) {
-            setSigned(true);
-            setCount(1);
-            return;
-        }
         setBusy(true);
         try {
-            const res = await fetch(API, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ iphone, email: email.trim() }),
+            const total = await rpc<number>('sign_up', {
+                p_project: PROJECT,
+                p_answers: iphone ? { iphone } : {},
+                p_email: email.trim() || null,
+                // Links the signature to PostHog's anonymous visitor. The email never goes to PostHog.
+                p_visitor_id: posthog.__loaded ? posthog.get_distinct_id() : null,
             });
-            if (!res.ok) throw new Error();
-            setCount((await res.json()).count);
+            setCount(total);
             setSigned(true);
+            if (posthog.__loaded) posthog.capture('petition_signed', { project: PROJECT, iphone: iphone || null });
             try { localStorage.setItem(SIGNED_KEY, '1'); } catch {}
         } catch {
             setError("That didn't save. Try again?");
@@ -123,7 +119,6 @@ export default function Petition() {
                 </form>
             )}
             {error && <p className="mp-note" role="alert">{error}</p>}
-            {!API && <p className="mp-note">Preview only: signatures aren&apos;t saved yet.</p>}
         </div>
     );
 }

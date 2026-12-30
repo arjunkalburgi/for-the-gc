@@ -51,7 +51,6 @@ jobs:
         env:
           SITE_BASE_PATH: /${{ github.event.repository.name }}/preview/${{ steps.slug.outputs.slug }}
           NEXT_PUBLIC_PREVIEW: "true"
-          NEXT_PUBLIC_PETITION_URL: ${{ vars.PETITION_URL }}
           INCLUDE_DRAFT_SLUGS: iphone-mini-petition
         run: |
           npm run build

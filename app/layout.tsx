@@ -1,6 +1,7 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import SiteLayout from "@/components/sitelayout/SiteLayout";
+import Analytics from "@/components/analytics/Analytics";
 import { basePath, metadataBase, siteDescription, siteImage, siteTitle } from "@/app/siteMetadata";
 
 export const metadata: Metadata = {
@@ -40,6 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <html lang="en">
             <body>
                 <SiteLayout>{children}</SiteLayout>
+                <Analytics />
             </body>
         </html>
     );

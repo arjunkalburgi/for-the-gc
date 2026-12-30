@@ -1,0 +1,19 @@
+name: Keep Supabase awake
+
+# Free Supabase projects pause after about a week of little activity.
+on:
+  schedule:
+    - cron: '23 14 * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsS https://rpuhfkxdocwzzlneuuln.supabase.co/rest/v1/rpc/signup_count \
+            -H 'apikey: sb_publishable_WXc1PDrltBWZjXoUXo8zNw_z1ZYh5Yf' \
+            -H 'Content-Type: application/json' \
+            -d '{"p_project":"iphone-mini-petition"}'

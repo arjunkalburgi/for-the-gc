@@ -79,6 +79,7 @@ export default function SiteLayout({ children }: { children: React.ReactNode }) 
                         Feel free to <a href="mailto:askalburgi@gmail.com">drop me a note</a> or{" "}
                         <a href="https://calendar.app.google/MbZyXQHeCAa7LtiJ6">schedule a time to chat</a>.
                     </p>
+                    <p><small>This blog uses PostHog to see visits and return visits.</small></p>
                 </div>
             </footer>
         </div>
