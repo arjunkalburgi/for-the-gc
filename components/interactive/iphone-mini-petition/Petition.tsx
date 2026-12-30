@@ -103,7 +103,7 @@ export default function Petition() {
                             onChange={e => setEmail(e.target.value)}
                         />
                     </details>
-                    <button type="submit" disabled={busy}>{busy ? 'Signing…' : 'Sign the petition'}</button>
+                    <button type="submit" disabled={busy}>{busy ? 'Signing…' : API ? 'Sign the petition' : 'Sign (test only, not saved)'}</button>
                 </form>
             )}
             {error && <p className="mp-note" role="alert">{error}</p>}
