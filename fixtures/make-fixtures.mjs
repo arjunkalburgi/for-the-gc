@@ -48,7 +48,19 @@ const outfitLab = [
 
 const hello = [block('paragraph', [rt('A listed post, so the index has something to show next to the unlisted one.')])]
 
+const petition = [block('code', [rt('interactive: small-phone-petition')], { language: 'plain text', caption: [] })]
+
 const index = [
+    {
+        title: 'Petition: bring back the iPhone mini',
+        slug: 'iphone-mini-petition',
+        date: '2026-12-29',
+        summary: 'Fixture copy of the petition post.',
+        hero: null,
+        contentType: ['Thought'],
+        readingMinutes: 1,
+        unlisted: true,
+    },
     {
         title: 'Denim is neutral by behaviour, not by definition',
         slug: 'outfit-lab',
@@ -72,6 +84,7 @@ const index = [
 ]
 
 fs.writeFileSync(path.join(postsDir, 'outfit-lab.json'), JSON.stringify({ blocks: outfitLab }))
+fs.writeFileSync(path.join(postsDir, 'iphone-mini-petition.json'), JSON.stringify({ blocks: petition }))
 fs.writeFileSync(path.join(postsDir, 'hello-fixture.json'), JSON.stringify({ blocks: hello }))
 fs.writeFileSync(path.join(root, 'data', 'index.json'), JSON.stringify(index, null, 2))
 console.log('Wrote fixture data to data/')

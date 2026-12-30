@@ -44,6 +44,9 @@ function getProp(page, key) {
     return ''
 }
 
+// Only Published posts are built, on the live site and in previews. For a draft that should build
+// but isn't ready for primetime, tick Published + Unlisted in Notion and re-run the GitHub build.
+// Don't add code paths that pull in unpublished posts: Notion is the control for this.
 async function getPublishedPages() {
     const results = []
     let start_cursor

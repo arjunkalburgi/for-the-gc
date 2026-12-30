@@ -17,6 +17,7 @@
     "next": "^15.4.6",
     "node-fetch": "^3.3.2",
     "notion-compat": "^7.4.3",
+    "posthog-js": "^1.467.18",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-notion-x": "^7.4.3"

@@ -21,7 +21,7 @@ Next.js static export (GitHub Pages). Post content is synced from a Notion datab
 - Pushing any branch other than `main` or `gh-pages` builds it under `/for-the-gc/preview/<branch-slug>/` and deploys to the `gh-pages` branch (`.github/workflows/preview.yml`).
 - Deleting the branch removes the preview (`preview-cleanup.yml` runs from the default branch).
 - Production deploys to the `gh-pages` root and excludes `preview/`. GitHub Pages must be set to "Deploy from a branch: gh-pages / (root)".
-- A preview only includes posts that are Published in Notion. Use Unlisted for posts that should build but stay off the index.
+- A preview only includes posts that are Published in Notion. For a draft that should build but isn't ready, tick Published + Unlisted in Notion and re-run the build. Don't add code that pulls in unpublished posts.
 - The preview link is `https://arjunkalburgi.com/for-the-gc/preview/<branch-slug>/<post-slug>/`.
 
 ## Writing posts

@@ -24,6 +24,9 @@ jobs:
       NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
       CI: "true"
       GITHUB_REPOSITORY: ${{ github.repository }}
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+      NEXT_PUBLIC_POSTHOG_KEY: ${{ vars.POSTHOG_KEY }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
