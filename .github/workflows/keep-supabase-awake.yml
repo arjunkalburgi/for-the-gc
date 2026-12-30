@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          curl -fsS https://rpuhfkxdocwzzlneuuln.supabase.co/rest/v1/rpc/signup_count \
+          curl -fsS https://rpuhfkxdocwzzlneuuln.supabase.co/rest/v1/rpc/small_phone_petition_count \
             -H 'apikey: sb_publishable_WXc1PDrltBWZjXoUXo8zNw_z1ZYh5Yf' \
             -H 'Content-Type: application/json' \
-            -d '{"p_project":"iphone-mini-petition"}'
+            -d '{}'

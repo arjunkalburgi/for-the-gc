@@ -5,7 +5,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { rpc } from '../../../lib/supabase';
 import './Petition.css';
 
-const PROJECT = 'iphone-mini-petition';
+const PROJECT = 'small-phone-petition';
 const SIGNED_KEY = 'iphone-mini-petition-signed';
 const CHOICES = [['no', 'No'], ['prefer', 'Prefer'], ['yes', 'Yes']] as const;
 
@@ -21,7 +21,7 @@ export default function Petition() {
 
     useEffect(() => {
         try { setSigned(localStorage.getItem(SIGNED_KEY) === '1'); } catch {}
-        rpc<number>('signup_count', { p_project: PROJECT })
+        rpc<number>('small_phone_petition_count', {})
             .then(setCount)
             .catch(() => setError("Couldn't load the count."));
     }, []);
@@ -31,16 +31,18 @@ export default function Petition() {
         setError('');
         setBusy(true);
         try {
-            const total = await rpc<number>('sign_up', {
-                p_project: PROJECT,
-                p_answers: iphone ? { iphone } : {},
+            const result = await rpc<{ count: number; person_id: string }>('sign_small_phone_petition', {
+                p_iphone_mini: iphone || null,
                 p_email: email.trim() || null,
-                // Links the signature to PostHog's anonymous visitor. The email never goes to PostHog.
-                p_visitor_id: posthog.__loaded ? posthog.get_distinct_id() : null,
+                p_distinct_id: posthog.__loaded ? posthog.get_distinct_id() : null,
             });
-            setCount(total);
+            setCount(result.count);
             setSigned(true);
-            if (posthog.__loaded) posthog.capture('petition_signed', { project: PROJECT, iphone: iphone || null });
+            if (posthog.__loaded) {
+                // PostHog's person now carries the same id as the Supabase people row. The email stays in Supabase.
+                posthog.identify(result.person_id);
+                posthog.capture('petition_signed', { project: PROJECT, iphone: iphone || null });
+            }
             try { localStorage.setItem(SIGNED_KEY, '1'); } catch {}
         } catch {
             setError("That didn't save. Try again?");
