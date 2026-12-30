@@ -44,9 +44,9 @@ function getProp(page, key) {
     return ''
 }
 
-// Branch previews can name drafts to build (comma-separated slugs) without ticking Published.
-const DRAFT_SLUGS = (process.env.INCLUDE_DRAFT_SLUGS || '').split(',').map(s => s.trim()).filter(Boolean)
-
+// Only Published posts are built, on the live site and in previews. For a draft that should build
+// but isn't ready for primetime, tick Published + Unlisted in Notion and re-run the GitHub build.
+// Don't add code paths that pull in unpublished posts: Notion is the control for this.
 async function getPublishedPages() {
     const results = []
     let start_cursor
@@ -54,12 +54,7 @@ async function getPublishedPages() {
     do {
         const response = await notion.databases.query({
             database_id: DB_ID,
-            filter: {
-                or: [
-                    { property: 'Published', checkbox: { equals: true } },
-                    ...DRAFT_SLUGS.map(slug => ({ property: 'Slug', rich_text: { equals: slug } })),
-                ],
-            },
+            filter: { property: 'Published', checkbox: { equals: true } },
             sorts: [{ property: 'Date', direction: 'descending' }],
             ...(start_cursor ? { start_cursor } : {}),
         })
@@ -179,8 +174,7 @@ async function main() {
         const date = getProp(page, 'Date')
         const summary = getProp(page, 'Summary')
         const contentType = getProp(page, 'Content type')
-        // Drafts pulled into a preview stay off the index.
-        const unlisted = getProp(page, 'Unlisted') === true || getProp(page, 'Published') !== true
+        const unlisted = getProp(page, 'Unlisted') === true
 
         console.log(`Fetching blocks for: ${title} (${slug})`)
         const blocks = await getPageBlocks(pageId)

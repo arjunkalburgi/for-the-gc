@@ -7,7 +7,7 @@ import { POSTHOG_HOST, POSTHOG_KEY } from '../../lib/services';
 export default function Analytics() {
     useEffect(() => {
         // Skip local builds so testing doesn't show up as readers.
-        if (['localhost', '127.0.0.1'].includes(location.hostname) || posthog.__loaded) return;
+        if (!POSTHOG_KEY || ['localhost', '127.0.0.1'].includes(location.hostname) || posthog.__loaded) return;
         posthog.init(POSTHOG_KEY, {
             api_host: POSTHOG_HOST,
             capture_pageview: 'history_change',

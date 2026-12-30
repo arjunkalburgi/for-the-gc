@@ -1,6 +1,7 @@
-// Both keys are meant to be public: PostHog's token can only send events, and Supabase's
-// publishable key can only call the two project functions (the table itself is closed).
-export const SUPABASE_URL = 'https://rpuhfkxdocwzzlneuuln.supabase.co';
-export const SUPABASE_KEY = 'sb_publishable_WXc1PDrltBWZjXoUXo8zNw_z1ZYh5Yf';
-export const POSTHOG_KEY = 'phc_yQcNvr7kZtTEfVBD6tv3WE7XHinLcarnYDBuopZ77vdS';
+// Set as GitHub Actions variables (Settings > Secrets and variables > Actions > Variables) and
+// baked into the site at build time. They are public by design, so they are not secrets: PostHog's
+// key can only send events, and Supabase's publishable key can only call the project functions.
+export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? '';
+export const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_KEY ?? '';
+export const POSTHOG_KEY = process.env.NEXT_PUBLIC_POSTHOG_KEY ?? '';
 export const POSTHOG_HOST = 'https://us.i.posthog.com';
