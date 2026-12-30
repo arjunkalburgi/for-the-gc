@@ -19,6 +19,7 @@ jobs:
       NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
       NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
       CI: "true"
+      NEXT_PUBLIC_PETITION_URL: ${{ vars.PETITION_URL }}
       GITHUB_REPOSITORY: ${{ github.repository }}
 
     steps:

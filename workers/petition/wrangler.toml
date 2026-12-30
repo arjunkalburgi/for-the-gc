@@ -1,0 +1,15 @@
+name = "iphone-mini-petition"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOWED_ORIGIN = "https://arjunkalburgi.com"
+PAGE_ID = "4466e92f-6ecf-8146-841f-f57ddedfa725"
+
+[[durable_objects.bindings]]
+name = "PETITION"
+class_name = "Petition"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Petition"]
